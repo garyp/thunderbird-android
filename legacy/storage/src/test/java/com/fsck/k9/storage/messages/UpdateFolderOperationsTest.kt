@@ -8,7 +8,7 @@ import assertk.assertions.none
 import assertk.assertions.prop
 import com.fsck.k9.storage.RobolectricTest
 import net.thunderbird.legacy.logging.Log
-import net.thunderbird.core.logging.testing.TestLogger
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.mail.folder.api.Folder
 import net.thunderbird.feature.mail.folder.api.FolderDetails
 import net.thunderbird.feature.mail.folder.FolderType
@@ -44,6 +44,26 @@ class UpdateFolderOperationsTest : RobolectricTest() {
         assertThat(folder.serverId).isEqualTo("folder1")
         assertThat(folder.name).isEqualTo("New")
         assertThat(folder.type).isEqualTo("trash")
+    }
+
+    @Test
+    fun `rename folder`() {
+        val folderId = sqliteDatabase.createFolder(serverId = "Old", name = "Old", type = "regular", visible = false)
+        sqliteDatabase.createFolder(serverId = "Other", name = "Other", type = "regular")
+
+        updateFolderOperations.renameFolder(
+            folderServerId = "Old",
+            newFolderServerId = "Parent/New",
+            name = "Parent/New",
+        )
+
+        val folder = sqliteDatabase.readFolders().first { it.id == folderId }
+        assertThat(folder.serverId).isEqualTo("Parent/New")
+        assertThat(folder.name).isEqualTo("Parent/New")
+        assertThat(folder.type).isEqualTo("regular")
+        assertThat(folder.visible).isEqualTo(0)
+        val otherFolder = sqliteDatabase.readFolders().first { it.id != folderId }
+        assertThat(otherFolder.serverId).isEqualTo("Other")
     }
 
     @Test
